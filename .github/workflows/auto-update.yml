@@ -1,9 +1,9 @@
-# Computer Prachi category updater fixed: 10-09-2026
+
+# Computer Prachi Automatic Updates + Supabase Keep Alive
 name: Computer Prachi Automatic Updates
 
 on:
   schedule:
-    # GitHub uses UTC. Runs every 30 minutes.
     - cron: "*/30 * * * *"
   workflow_dispatch:
   push:
@@ -39,10 +39,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests beautifulsoup4
 
-      - name: Fetch and update Jobs / Results / Admit Card + official action links
+      - name: Fetch and update website
         run: python auto_update.py
 
-      - name: Validate Latest Jobs generated data
+      - name: Validate generated data
         run: |
           python tests/test_fee_parser.py
           python validate_latest_job_data.py
@@ -58,3 +58,23 @@ jobs:
             git commit -m "Auto update jobs results admit cards"
             git push
           fi
+
+  supabase_keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Supabase database keepalive
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Database secret is missing."
+            exit 1
+          fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT 1 AS keep_alive_test;"
